@@ -32,7 +32,26 @@ class RegisterSerializers(serializers.ModelSerializer):
         )
         return user 
 
+class VerifyOtpSerializers(serializers.Serializer):
+    email=serializers.EmailField()
+    otp=serializers.CharField()
+    def validate(self,attrs):
+        email=attrs['email']
+        otp=attrs['otp']
+        try:
+            user=CustomUser.objects.filter(email=email)
+        except CustomUser.DoesNotExist:
+            raise serializers.ValidationError("bu email bazada yuq")
 
+        saved_otp=cache.get(f"email: {email}")
+
+        if saved_otp is None:
+            raise serializers.ValidationError('otp eskirgan')
+        if saved_otp != otp:
+            raise serializers.ValidationError("otp xato")
+
+        attrs['user']=user
+        return user
 
 
 
